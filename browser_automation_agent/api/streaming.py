@@ -187,6 +187,27 @@ class StreamingAutomationHooks(AgentHooks):
         )
 
 
+def _to_sse_event(msg: str) -> dict[str, str]:
+    """Turn a pre-formatted "event: ...
+data: ..." string into a dict.
+
+    EventSourceResponse (sse-starlette) wraps plain strings in its own
+    "data:" lines, which hides the event name from the browser. Passing a
+    dict lets it emit a proper named event instead.
+
+    Args:
+        msg: SSE-formatted string produced by _sse_line.
+
+    Returns:
+        dict[str, str]: {"event": name, "data": json_payload}.
+    """
+    fields = {}
+    for line in msg.strip().splitlines():
+        key, _, value = line.partition(": ")
+        fields[key] = value
+    return {"event": fields.get("event", "message"), "data": fields.get("data", "")}
+
+
 async def event_generator(state: RunState):
     """Async generator that yields SSE-formatted strings from a run's queue.
 
@@ -198,6 +219,6 @@ async def event_generator(state: RunState):
     """
     while True:
         msg: str = await state.queue.get()
-        yield msg
+        yield _to_sse_event(msg)
         if '"done"' in msg or '"error"' in msg:
             break

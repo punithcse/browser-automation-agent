@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from agents import RunContextWrapper, function_tool
 from browser_automation_agent.models.page import PageObservation
 from browser_automation_agent.models.task import BrowserContext
+from browser_automation_agent.utils.config import stagehand_call_options
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,9 @@ async def observe_page(
 
     logger.info("Observing page: instruction=%s", instruction)
 
-    response = await session.observe(instruction=instruction)
+    response = await session.observe(
+        instruction=instruction, **stagehand_call_options(ctx.context.config)
+    )
 
     actions = []
     for result in response.data.result:

@@ -195,7 +195,12 @@ async def create_stagehand_session(config: dict[str, str | None]):
     )
 
     model_name = config.get("model_name") or "openai/gpt-4.1-mini"
-    session = await client.sessions.start(model_name=model_name)
+    # Newer Stagehand versions default to a cloud (Browserbase) browser,
+    # so ask for a local headless Chrome explicitly.
+    session = await client.sessions.start(
+        model_name=model_name,
+        browser={"type": "local", "launch_options": {"headless": True}},
+    )
 
     logger.info("Stagehand session started: session_id=%s", session.id)
     return client, session

@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from agents import RunContextWrapper, function_tool
 from browser_automation_agent.models.page import ActionRecord
 from browser_automation_agent.models.task import BrowserContext
+from browser_automation_agent.utils.config import stagehand_call_options
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,9 @@ async def perform_action(
 
     logger.info("Performing action: instruction=%s", instruction)
 
-    response = await session.act(input=instruction)
+    response = await session.act(
+        input=instruction, **stagehand_call_options(ctx.context.config)
+    )
 
     result = response.data.result
     action_record = ActionRecord(

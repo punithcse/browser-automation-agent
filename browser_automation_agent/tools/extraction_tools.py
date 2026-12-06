@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from agents import RunContextWrapper, function_tool
 from browser_automation_agent.models.result import ExtractionResult
 from browser_automation_agent.models.task import BrowserContext
+from browser_automation_agent.utils.config import stagehand_call_options
 
 logger = logging.getLogger(__name__)
 
@@ -43,8 +44,19 @@ async def extract_page_data(
 
     logger.info("Extracting data: instruction=%s", instruction)
 
-    schema = json.loads(output_schema)
-    response = await session.extract(instruction=instruction, schema=schema)
+    # The LLM writes the schema as a JSON string and sometimes gets the
+    # syntax wrong. Rather than failing the whole tool call, fall back to
+    # a schema-less extract driven by the instruction alone.
+    try:
+        schema_kwargs = {"schema": json.loads(output_schema)}
+    except json.JSONDecodeError as err:
+        logger.warning("Invalid output_schema (%s); extracting without schema", err)
+        schema_kwargs = {}
+    response = await session.extract(
+        instruction=instruction,
+        **schema_kwargs,
+        **stagehand_call_options(ctx.context.config),
+    )
 
     extracted_data = response.data.result
     data_str = (
@@ -108,7 +120,11 @@ async def extract_text(
         "required": ["text"],
     }
 
-    response = await session.extract(instruction=instruction, schema=simple_schema)
+    response = await session.extract(
+        instruction=instruction,
+        schema=simple_schema,
+        **stagehand_call_options(ctx.context.config),
+    )
 
     extracted_data = response.data.result
     data_str = (

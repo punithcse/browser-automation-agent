@@ -57,7 +57,6 @@ OPENROUTER_MODEL=openai/gpt-4.1-mini
 ### 4. Run the Agent
 
 ```bash
-cd projects
 uv run python -m browser_automation_agent.main
 ```
 
